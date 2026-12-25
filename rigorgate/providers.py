@@ -32,6 +32,7 @@ class Credentials:
     alpha_vantage_key: str | None
     fred_key: str | None
     fmp_key: str | None
+    assetfeed_key: str | None = None
 
     @classmethod
     def from_environment(cls) -> "Credentials":
@@ -41,6 +42,7 @@ class Credentials:
             "alpha_vantage_key": "ALPHA_VANTAGE_API_KEY",
             "fred_key": "FRED_API_KEY",
             "fmp_key": "FMP_API_KEY",
+            "assetfeed_key": "ASSETFEED_API_KEY",
         }
         raw_values = {field: os.getenv(name, "").strip() for field, name in names.items()}
         missing = [

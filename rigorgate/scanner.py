@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .attention import AssetFeedProvider, attach_attention, attention_markdown
 from .cache import JsonFundamentalCache
 from .dashboard import render_dashboard
 from .forensics import analyze_statements
@@ -413,6 +414,7 @@ def build_report(smoke: bool = False) -> dict[str, Any]:
     )
     fred = FredProvider(credentials.fred_key) if credentials.fred_key else None
     fmp = FmpProvider(credentials.fmp_key) if credentials.fmp_key else None
+    assetfeed = AssetFeedProvider(credentials.assetfeed_key) if credentials.assetfeed_key else None
     sec_user_agent = os.getenv("SEC_USER_AGENT", "").strip()
     if not sec_user_agent:
         raise ProviderError(
@@ -696,6 +698,7 @@ def build_report(smoke: bool = False) -> dict[str, Any]:
     require_deep_data_coverage(deep_data_attempts, deep_data_successes, provider_warnings)
 
     candidates.sort(key=lambda item: item["composite_screen_score"], reverse=True)
+    attach_attention(assetfeed, candidates, started, provider_warnings)
     macro = fred.macro_snapshot() if fred else {"status": "FRED_API_KEY not configured"}
     ledger = SignalLedger(
         Path(os.getenv("RIGORGATE_SIGNAL_LEDGER", "data/signal_ledger.json")),
@@ -761,6 +764,7 @@ def build_report(smoke: bool = False) -> dict[str, Any]:
             "alpha_vantage_calls_used": alpha.call_count if alpha else 0,
             "alpha_vantage_call_ceiling": alpha.call_budget if alpha else 0,
             "macro": "FRED" if fred else "not configured",
+            "attention": "AssetFeed daily mention counts" if assetfeed else "not configured",
             "liquidity_limitation": (
                 "Historical SIP volume is consolidated and delayed; latest spread remains an IEX screen-grade proxy"
                 if alpaca.bars_feed_used == "sip"
@@ -825,6 +829,7 @@ def render_markdown(report: dict[str, Any]) -> str:
             f"{(candidate.get('forensic_screen', {}).get('quality_score') or 0):.2f} | "
             f"{candidate['risk_reward_proxy_score_screen']:.2f} | {candidate['data_quality_score_screen']:.2f} |"
         )
+    lines += attention_markdown(report.get("candidates", []))
     lines += ["", "## Required next step", "", str(report.get("next_step")), "", "---", report["disclaimer"], ""]
     return "\n".join(lines)
 

@@ -9,6 +9,18 @@ RigorGate keeps providers modular because no free source is complete, equally ti
 | FRED | Macro observations | API key | Macro series are revised and have publication lags |
 | Alpha Vantage | Financial statement fallback | API key | Free request limits and coverage constraints |
 | Financial Modeling Prep | Optional financial fallback | API key | Free endpoints and quotas may change |
+| AssetFeed | Optional attention evidence (daily stock mention counts) | API key | Daily counts that can lag by about two days; attention is not direction or quality |
+
+## Attention evidence
+
+Set `ASSETFEED_API_KEY` to add `attention_evidence` to each candidate of a live scan. It is off otherwise, and the offline demo never uses it. It does not change scores, gates, or statuses.
+
+- **Provenance:** one [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=rigorgate) `get_chart_data` request per candidate, kind `mentions`, last 7 days by default. `ASSETFEED_DAYS` raises that to 14, 30, 90, 180 or 365 where the key includes it.
+- **Refused requests:** a rejected key, a range the key does not include, or no requests left are named in `provider_warnings`, and no further requests are made in that run.
+- **Comparison:** the latest weekday before discovery against the median of the earlier weekdays. `elevated` means at least 2x. Weekends are left out because stock mentions drop then. Market holidays are not detected.
+- **Freshness:** `day` and `days_behind_discovery` show how old the count is. The discovery day and anything later are ignored.
+- **Missing values:** a missing day is skipped, never read as zero. With fewer than 3 earlier weekdays the status is `not enough data`; a failed request is `unavailable` and listed in `provider_warnings`.
+- **Look-ahead:** counts are read at scan time. They are not a point-in-time snapshot and should not be backfilled into older runs.
 
 ## Provider policy
 
